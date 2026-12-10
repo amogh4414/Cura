@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cura Ticket Management Dashboard</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #1e293b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .container { max-width: 1240px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    h1 { margin: 0; font-size: 22px; }
+    .subtitle { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    button:hover { opacity: 0.9; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-value { font-size: 24px; font-weight: 700; margin-top: 4px; }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 14px;
+      background: var(--card);
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    label { font-size: 13px; color: var(--muted); }
+    select {
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+      background: #fff;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { background: #f1f5f9; font-weight: 600; color: #334155; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: #f8fafc; }
+    tbody tr.selected { background: #e0f2fe; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .st-Resolved { background: #dcfce7; color: #166534; }
+    .st-Pending { background: #fef9c3; color: #854d0e; }
+    .st-PendingManagerApproval { background: #dbeafe; color: #1e40af; }
+    .st-Escalated { background: #fee2e2; color: #991b1b; }
+    .st-ManualReview { background: #f3e8ff; color: #6b21a8; }
+
+    .detail { padding: 16px; }
+    .detail h2 { margin: 0 0 10px; font-size: 17px; }
+    .detail-block { margin-bottom: 12px; font-size: 13px; line-height: 1.45; }
+    .detail-label { font-weight: 600; color: #334155; display: block; margin-bottom: 3px; }
+    .pre-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .empty { color: var(--muted); padding: 20px; text-align: center; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Cura Ticket Management Dashboard</h1>
+        <div class="subtitle">Two-category ML + Gemini complaint workflow monitor</div>
+      </div>
+      <button onclick="loadDashboard()">Refresh Tickets</button>
+    </header>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Total Tickets</div><div class="kpi-value" id="kpiTotal">0</div></div>
+      <div class="kpi"><div class="kpi-label">Pending Manager Approval</div><div class="kpi-value" id="kpiMgr">0</div></div>
+      <div class="kpi"><div class="kpi-label">Pending</div><div class="kpi-value" id="kpiPending">0</div></div>
+      <div class="kpi"><div class="kpi-label">Resolved</div><div class="kpi-value" id="kpiResolved">0</div></div>
+      <div class="kpi"><div class="kpi-label">Escalated</div><div class="kpi-value" id="kpiEscalated">0</div></div>
+      <div class="kpi"><div class="kpi-label">Manual Review</div><div class="kpi-value" id="kpiManual">0</div></div>
+    </div>
+
+    <div class="controls">
+      <label for="statusFilter">Status:</label>
+      <select id="statusFilter" onchange="renderTable()">
+        <option value="ALL">All</option>
+        <option value="Pending Manager Approval">Pending Manager Approval</option>
+        <option value="Pending">Pending</option>
+        <option value="Resolved">Resolved</option>
+        <option value="Escalated">Escalated</option>
+        <option value="Manual Review">Manual Review</option>
+      </select>
+
+      <label for="categoryFilter">Category:</label>
+      <select id="categoryFilter" onchange="renderTable()">
+        <option value="ALL">All</option>
+        <option value="Service">Service</option>
+        <option value="Product">Product</option>
+        <option value="Pending Classification">Pending Classification</option>
+      </select>
+    </div>
+
+    <div class="layout">
+      <div class="panel" style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Ticket ID</th>
+              <th>Customer</th>
+              <th>Subject</th>
+              <th>Category</th>
+              <th>PID</th>
+              <th>Verification</th>
+              <th>Manager Decision</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="ticketRows">
+            <tr><td colspan="8" class="empty">Loading tickets...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel detail" id="detailPanel">
+        <h2>Ticket Details</h2>
+        <div class="empty">Click any ticket row to inspect its complaint, ML score, Gemini summary, and decision history.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // In-memory cache of sanitized tickets returned by Code.gs (Action_Token is never sent here)
+    let allTickets = [];
+    let selectedTicketId = null;
+
+    // Convert status names like "Pending Manager Approval" into CSS class "st-PendingManagerApproval"
+    function statusClass(status) {
+      return "st-" + String(status || "").replace(/\s+/g, "");
+    }
+
+    // Prevent XSS when rendering untrusted email subjects/bodies into HTML
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text == null ? "" : String(text);
+      return div.innerHTML;
+    }
+
+    // Fetch summary KPIs and ticket list from Apps Script server via google.script.run
+    function loadDashboard() {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          const s = res.summary || {};
+          document.getElementById("kpiTotal").textContent = s.total || 0;
+          document.getElementById("kpiMgr").textContent = s.pendingManagerApproval || 0;
+          document.getElementById("kpiPending").textContent = s.pending || 0;
+          document.getElementById("kpiResolved").textContent = s.resolved || 0;
+          document.getElementById("kpiEscalated").textContent = s.escalated || 0;
+          document.getElementById("kpiManual").textContent = s.manualReview || 0;
+
+          allTickets = res.tickets || [];
+          renderTable();
+        })
+        .withFailureHandler(function (err) {
+          document.getElementById("ticketRows").innerHTML =
+            '<tr><td colspan="8" class="empty">Failed to load tickets: ' + escapeHtml(err.message) + '</td></tr>';
+        })
+        .getDashboardData();
+    }
+
+    function renderTable() {
+      const statusVal = document.getElementById("statusFilter").value;
+      const catVal = document.getElementById("categoryFilter").value;
+
+      const filtered = allTickets.filter(function (t) {
+        const matchStatus = statusVal === "ALL" || t.status === statusVal;
+        const matchCat = catVal === "ALL" || t.category === catVal;
+        return matchStatus && matchCat;
+      });
+
+      const tbody = document.getElementById("ticketRows");
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="empty">No tickets match the selected filters.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(function (t) {
+        const sel = t.ticketId === selectedTicketId ? "selected" : "";
+        return (
+          '<tr class="' + sel + '" onclick="selectTicket(\'' + escapeHtml(t.ticketId) + '\')">' +
+          "<td><strong>" + escapeHtml(t.ticketId) + "</strong></td>" +
+          "<td>" + escapeHtml(t.customerEmail) + "</td>" +
+          "<td>" + escapeHtml(t.subject) + "</td>" +
+          "<td>" + escapeHtml(t.category) + "</td>" +
+          "<td>" + escapeHtml(t.pid) + "</td>" +
+          "<td>" + escapeHtml(t.verificationStatus) + "</td>" +
+          "<td>" + escapeHtml(t.managerDecision) + "</td>" +
+          '<td><span class="badge ' + statusClass(t.status) + '">' + escapeHtml(t.status) + "</span></td>" +
+          "</tr>"
+        );
+      }).join("");
+    }
+
+    function selectTicket(ticketId) {
+      selectedTicketId = ticketId;
+      renderTable();
+      const t = allTickets.find(function (item) { return item.ticketId === ticketId; });
+      if (!t) return;
+
+      document.getElementById("detailPanel").innerHTML =
+        "<h2>" + escapeHtml(t.ticketId) + " — " + escapeHtml(t.status) + "</h2>" +
+        '<div class="detail-block"><span class="detail-label">Customer &amp; Subject</span>' +
+          escapeHtml(t.customerEmail) + " — <strong>" + escapeHtml(t.subject) + "</strong></div>" +
+        '<div class="detail-block"><span class="detail-label">ML Classification</span>' +
+          escapeHtml(t.category) + " (" + escapeHtml(t.classificationMethod) + ", confidence: " + escapeHtml(t.confidence) + ")</div>" +
+        '<div class="detail-block"><span class="detail-label">PID &amp; Verification</span>' +
+          "PID: " + escapeHtml(t.pid) + " | Status: " + escapeHtml(t.verificationStatus) + "</div>" +
+        '<div class="detail-block"><span class="detail-label">Full Complaint</span><div class="pre-box">' +
+          escapeHtml(t.body) + "</div></div>" +
+        '<div class="detail-block"><span class="detail-label">Gemini Summary</span><div class="pre-box">' +
+          escapeHtml(t.summary) + "</div></div>" +
+        '<div class="detail-block"><span class="detail-label">Proposed Resolution</span><div class="pre-box">' +
+          escapeHtml(t.proposedResolution) + "</div></div>" +
+        '<div class="detail-block"><span class="detail-label">Manager Decision &amp; Notes</span>' +
+          escapeHtml(t.managerDecision) + (t.managerNotes ? " — " + escapeHtml(t.managerNotes) : "") + "</div>" +
+        '<div class="detail-block"><span class="detail-label">Customer Decision</span>' +
+          escapeHtml(t.customerDecision) + "</div>" +
+        '<div class="detail-block"><span class="detail-label">Timestamps</span>' +
+          "Received: " + escapeHtml(t.receivedAt) + "<br>Created: " + escapeHtml(t.createdAt) + "<br>Updated: " + escapeHtml(t.lastUpdated) + "</div>";
+    }
+
+    window.onload = loadDashboard;
+  </script>
+</body>
+</html>

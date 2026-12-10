@@ -1,0 +1,45 @@
+name: Cura CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Check essential project files exist
+        run: |
+          for file in train.py app.py complaints.csv cura_model.joblib requirements.txt README.md MLOPS_ARCHITECTURE.md STARTUP_GUIDE.md script/Code.gs script/Gemini.gs script/Dashboard.html; do
+            if [ ! -f "$file" ]; then
+              echo "ERROR: Required file '$file' is missing."
+              exit 1
+            fi
+          done
+          echo "All essential project files are present."
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Validate Python syntax
+        run: python -m py_compile train.py app.py tests/test_cura.py
+
+      - name: Verify model artifact loads cleanly
+        run: python -c "from app import load_model_bundle; b = load_model_bundle(); print('Loaded model version:', b['model_version'])"
+
+      - name: Run unit and API integration tests
+        run: python -m unittest discover -s tests -v
