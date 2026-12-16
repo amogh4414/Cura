@@ -28,7 +28,7 @@ jobs:
               exit 1
             fi
           done
-          echo "All essential project files are present."
+          echo "All Essential project files are present."
 
       - name: Install dependencies
         run: |
