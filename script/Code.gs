@@ -68,7 +68,7 @@ function sendEmailSafely_(to, subject, body, options) {
 }
 
 /* =========================================================================
- * 1. IDEMPOTENT SETUP & TRIGGER INSTALLATION
+ * 1. IDEMPOTENT SETUP & TRIGGER INSTALLATION HERE
  * ========================================================================= */
 
 /**
