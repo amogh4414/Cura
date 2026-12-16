@@ -140,7 +140,7 @@ def classify_complaint(subject: str, body: str, model_bundle: dict) -> dict:
             "model_version": model_bundle["model_version"],
         }
 
-    # Step 2: ML fallback when no PID is found -> run trained Pipeline on cleaned texthii
+    # Step 2: ML fallback when no PID is found -> run trained Pipeline on cleaned texthiiii
     cleaned = clean_text(f"{subject or ''} {body or ''}")
     pipeline = model_bundle["pipeline"]
     probs = pipeline.predict_proba([cleaned])[0]
