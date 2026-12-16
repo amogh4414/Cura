@@ -64,7 +64,7 @@ async def safe_exception_handler(request: Request, exc: Exception) -> JSONRespon
 
 
 class ComplaintRequest(BaseModel):
-    """Validated input schema sent by Google Apps Script or Swagger UI."""
+    """Validated input schema sent by Google Apps Script or Swagger UIhiiii."""
 
     subject: str = Field(default="", max_length=500)
     body: str = Field(default="", max_length=10000)
