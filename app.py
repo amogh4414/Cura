@@ -3,7 +3,7 @@ Cura - FastAPI Inference Service
 --------------------------------
 Loads cura_model.joblib once at startup and exposes:
   - GET  /health   : Unauthenticated health check
-  - POST /predict  : X-Cura-Secret protected hybrid complaint classifier
+  - POST /predict  : X-Cura-Secret protected hybrid complaint classifier done by chinmay
 """
 
 from contextlib import asynccontextmanager
