@@ -1,6 +1,6 @@
 /**
  * Cura - Gemini.gs
- * ----------------
+ * ----------------developed by chiranth
  * Handles Gemini API communication with:
  *   - Mandatory application-level rate limiting (minute + daily caps via PropertiesService + LockService)
  *   - Low-cost Flash-Lite model selection via Script Property GEMINI_MODEL (default: gemini-3.5-flash-lite)
