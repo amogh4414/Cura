@@ -1,13 +1,10 @@
 """Unit tests for Developer 1's complaint text analysis module."""
 
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
 from text_analysis import analyze_complaint_text, summarize_dataset_texts
-
-ROOT = Path(__file__).resolve().parent.parent
-CSV_PATH = ROOT / "complaints.csv" if (ROOT / "complaints.csv").is_file() else Path("complaints.csv")
-
 
 class TestTextAnalysis(unittest.TestCase):
     def test_empty_complaint_returns_zero_metrics(self):
@@ -36,10 +33,22 @@ class TestTextAnalysis(unittest.TestCase):
         self.assertNotIn("pid", res["cleaned_preview"])
 
     def test_summarize_dataset_texts(self):
-        summary = summarize_dataset_texts(str(CSV_PATH))
-        self.assertEqual(summary["total_rows"], 400)
-        self.assertIn("Service", summary["by_category"])
-        self.assertIn("Product", summary["by_category"])
+        with TemporaryDirectory() as directory:
+            csv_path = Path(directory) / "complaints.csv"
+            csv_path.write_text(
+                "complaint_text,category\n"
+                "Broken display,Product\n"
+                "Please reschedule,Service\n"
+                ",Service\n",
+                encoding="utf-8",
+            )
+            summary = summarize_dataset_texts(str(csv_path))
+
+        self.assertEqual(summary["total_rows"], 2)
+        self.assertEqual(
+            {category: stats["count"] for category, stats in summary["by_category"].items()},
+            {"Product": 1, "Service": 1},
+        )
 
 
 if __name__ == "__main__":
